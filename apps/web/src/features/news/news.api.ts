@@ -25,13 +25,30 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function fetchArticles(filters: Filters, signal: AbortSignal, cursor?: string): Promise<ArticlePage> {
-  const query = new URLSearchParams({ limit: '20' });
+export function readFilters(): Filters {
+  const params = new URLSearchParams(window.location.search);
+  const period = params.get('period');
+  const sort = params.get('sort');
+  return {
+    source: params.get('source') ?? '', tag: params.get('tag') ?? '', q: (params.get('q') ?? '').slice(0, 100),
+    period: period === 'day' || period === 'week' || period === 'month' ? period : undefined,
+    sort: sort === 'oldest' || sort === 'popular' ? sort : undefined,
+  };
+}
+
+export function filterParams(filters: Filters) {
+  const query = new URLSearchParams();
   if (filters.source) query.set('source', filters.source);
   if (filters.tag) query.set('tag', filters.tag);
   if (filters.q) query.set('q', filters.q);
-  if (filters.period) query.set('period', filters.period);
-  if (filters.sort) query.set('sort', filters.sort);
+  if (filters.period && filters.period !== 'year') query.set('period', filters.period);
+  if (filters.sort && filters.sort !== 'newest') query.set('sort', filters.sort);
+  return query;
+}
+
+export function fetchArticles(filters: Filters, signal: AbortSignal, cursor?: string): Promise<ArticlePage> {
+  const query = filterParams(filters);
+  query.set('limit', '20');
   if (cursor) query.set('cursor', cursor);
   return getJson(`/api/articles?${query}`, signal);
 }
@@ -47,4 +64,9 @@ export async function fetchOptions(signal: AbortSignal) {
 
 export function recordArticleOpen(id: string) {
   void fetch(`/api/articles/${encodeURIComponent(id)}/open`, { method: 'POST', keepalive: true }).catch(() => {});
+}
+
+export async function fetchSourceUpdates(signal: AbortSignal): Promise<Record<string, string | null>> {
+  const { items } = await getJson<{ items: { sourceId: string; lastSuccessAt: string | null }[] }>('/api/sources/status', signal);
+  return Object.fromEntries(items.map(({ sourceId, lastSuccessAt }) => [sourceId, lastSuccessAt]));
 }

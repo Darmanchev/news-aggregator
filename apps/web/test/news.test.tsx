@@ -18,7 +18,7 @@ function mockApi(articles: (url: URL) => Response | Promise<Response>) {
   });
 }
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); vi.restoreAllMocks(); });
 
 describe('news feed', () => {
   it('retries filters without losing loaded pages and refreshes news without reloading options', async () => {
@@ -52,8 +52,8 @@ describe('news feed', () => {
     render(<NewsPage />);
     expect(await screen.findByRole('link', { name: 'Новини от София' })).toHaveAttribute('href', 'https://example.com/1');
     expect(screen.getByText('20 Oct 2026', { exact: false })).toBeInTheDocument();
-    expect(screen.queryAllByText(/Last checked:|Last successful check:/)).toHaveLength(0);
-    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/sources/status'))).toBe(false);
+    expect(await screen.findByText(/Last successful RSS check/)).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector(".source-row time")).toHaveAttribute("datetime"));
   });
 
   it('recovers from a failed request when the reader retries', async () => {
@@ -152,4 +152,18 @@ describe('news feed', () => {
     view.unmount();
     expect(signal?.aborted).toBe(true);
   });
+});
+
+it('restores a shared search and follows browser history', async () => {
+  window.history.replaceState(null, '', '/?q=София&period=week');
+  mockApi(() => json({ items: [], nextCursor: null }));
+  render(<NewsPage />);
+  expect(screen.getByRole('searchbox', { name: 'Search headlines' })).toHaveValue('София');
+  await screen.findByText('No stories match these filters.');
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => new URL(String(url), location.href).searchParams.get('q') === 'София')).toBe(true);
+  await userEvent.click(screen.getByRole('button', { name: /Clear filters/ }));
+  expect(location.search).toBe('');
+  await act(async () => { window.history.back(); await new Promise(resolve => window.addEventListener('popstate', resolve, { once: true })); });
+  expect(screen.getByRole('searchbox', { name: 'Search headlines' })).toHaveValue('София');
+  expect(screen.getByLabelText('Published')).toHaveValue('week');
 });

@@ -42,7 +42,7 @@ MongoDB 7 is used locally because MongoDB 8 refused startup on the current Docke
 - Manual feed refresh with the active filters.
 - Optional email alerts after 15 minutes of continued source failure, with one message per outage.
 
-No subscription or API key is required for the enabled news feeds. AI tagging is optional: use local LM Studio; there are no reader accounts, advertising, or stored full articles. Missing RSS photos are looked up in the original publisher page’s preview metadata. Publisher reuse conditions still apply; see below.
+No subscription or API key is required for the enabled news feeds. AI tagging is optional: use local LM Studio; there are no reader accounts, advertising, or stored full articles. Photos come from approved RSS feeds. Publisher reuse conditions still apply; see below.
 
 ## Project layout
 
@@ -77,13 +77,13 @@ Enabled sources:
 
 - [OFFNews RSS](https://offnews.bg/rss/): [OFFMedia terms VI.2](https://id.offmedia.bg/terms2018.html) permit website aggregation of RSS titles, authors, photos and the first 500 text characters. The collector uses `https://feed.offnews.bg/rss/all`; photo cards show the supplied author, a plain-text feed excerpt of at most 500 characters, source name, and original article link. Terms and a 70-item feed checked on 21 October 2026.
 
-- [Дневник RSS](https://www.dnevnik.bg/rss/): [Economedia terms III.3](https://www.economedia.bg/show.php?guid=550170&lang=bg) explicitly permit website aggregation of RSS content, including feed photos accompanied by the title, feed excerpt (up to 500 characters) and author. Checked on 21 October 2026: 30 feed entries. Photos are supplied in RSS HTML on `img.dnevnik.bg`; the collector uses that supplied image before trying original-page metadata.
+- [Дневник RSS](https://www.dnevnik.bg/rss/): [Economedia terms III.3](https://www.economedia.bg/show.php?guid=550170&lang=bg) explicitly permit website aggregation of RSS content, including feed photos accompanied by the title, feed excerpt (up to 500 characters) and author. Checked on 21 October 2026: 30 feed entries. Photos are supplied in RSS HTML on `img.dnevnik.bg`; the collector uses the supplied image with its author and excerpt.
 
 - [Actualno.com RSS](https://www.actualno.com/rss/novini-new): [terms section III.4](https://www.actualno.com/terms) explicitly allow website RSS aggregation, including the feed photo accompanied by its author, title, and first 200 text characters. Previews use only `cdn.actualno.eu`, require supplied author/excerpt, and cap the excerpt at 200 characters. Article-page photo fallback is disabled for this source. Verified on 21 October 2026: 20 entries.
 
 - [DarikNews.bg RSS](https://dariknews.bg/rss.php): [current terms section 8.3](https://dariknews.bg/terms) allow supplied RSS headlines/paragraphs with publisher attribution and original links. The displayed name includes **Нет Инфо**, as required by the current terms. Verified on 21 October 2026: 16 entries. Photos remain disabled because their reuse permission is unconfirmed.
 
-- [Kaldata.com RSS](https://www.kaldata.com/feed): the publisher [offers RSS to Bulgarian websites](https://www.kaldata.com/rss-новини), and its [terms](https://www.kaldata.com/forums/terms/) permit supplied RSS headlines/paragraphs with attribution and original links. The displayed name includes **Калдейта Ком**. Verified on 21 October 2026: 50 technology-news entries. Supplied RSS photos are enabled for the project; photo reuse permission remains unconfirmed.
+- [Kaldata.com RSS](https://www.kaldata.com/feed): the publisher [offers RSS to Bulgarian websites](https://www.kaldata.com/rss-новини), and its [terms](https://www.kaldata.com/forums/terms/) permit supplied RSS headlines/paragraphs with attribution and original links. The displayed name includes **Калдейта Ком**. Verified on 21 October 2026: 50 technology-news entries. The project shows headlines and links while photo reuse permission remains unconfirmed.
 
 This application displays headlines, metadata, and approved feed previews, not full articles. It rejects titles longer than 500 characters rather than shortening publisher headlines. Telegraph's feed omits timezone offsets, so those articles use their first collection time for ordering/display rather than a guessed publication time. That date stays stable on subsequent collections. First-run Telegraph items therefore share a fallback timestamp; their order within that timestamp uses the normal ID tie-breaker.
 
@@ -95,23 +95,11 @@ Mediapool returned 10 recent items during its initial verification; Telegraph re
 
 ## Photo previews
 
-DarikNews currently shows headlines without photos. Kaldata uses only embedded photos supplied in its RSS, from `www.kaldata.com` or `kaldata.com`. Actualno uses only its RSS photo and a 200-character excerpt with supplied author credit. Telegraph displays a text name panel instead of its stored photo. For other sources, the collector first uses the publisher’s RSS image: OFFNews enclosures, Дневник embedded images, and Telegraph’s `image/jpg` enclosures. If RSS supplies no usable preview, it reads the original article’s Open Graph/Twitter image and description metadata. Mediapool currently needs this fallback. Authors and excerpts are retained when supplied; neither is invented when missing. Excerpts are plain text and limited to 500 characters.
+Mediapool, OFFNews, Дневник and Actualno cards can display an image supplied by RSS when the feed also supplies the author and excerpt. The publisher host allowlist applies during import and again on API reads. The excerpt limit is 500 characters, or 200 for Actualno. Telegraph displays its name panel. DarikNews and Kaldata display headlines and original links.
 
-These publisher-specific rules live in `sources.config.ts` under `previewPolicy`: excerpt limit, required attribution, feed-only photo use, and a publisher label to display instead of an image. The API supplies that label as `imageLabel`; the card does not check publisher IDs.
+New previews record their RSS origin. Older Actualno previews came exclusively from RSS and remain eligible. Older photos of unknown origin stay hidden until the publisher supplies the photo again.
 
-Requests are sequential, limited to 10 seconds and 2 MB per article page, and follow at most three redirects after validating every destination against the publisher host list. Only the configured publisher’s exact HTTPS hosts may be requested. Image URLs must match the source’s configured HTTPS image hosts; the browser policy uses the same list. Full article text is not stored. Image files load directly from the publisher without a referrer; they are not downloaded or cached by the server.
-
-Existing valid previews are reused when RSS omits them, avoiding repeat page requests every five minutes. Metadata failures do not stop headline collection. Missing previews are retried during later collections. A publisher may omit a photo, block hotlinking, or remove an image; those cards retain a readable fallback. Saved image URLs are not continuously checked for availability.
-
-To refresh photos for older stored stories, run once from the project root:
-
-```sh
-npm run photos:backfill
-```
-
-This first collects the latest RSS entries, then checks older records without previews. It updates only photo metadata, preserves article identities and dates, and reports added/unavailable/failed counts. It does not send email alerts. Restart the running collector after updating its code; refresh the browser after collection. The development API reloads automatically; a production API must be restarted to apply the updated image policy.
-
-Mediapool, OFFNews and Economedia publish RSS photo reuse conditions requiring attribution and accompanying excerpts. Mediapool’s metadata fallback extends beyond the RSS fields originally implemented. Telegraph’s checked RSS terms explicitly cover titles/paragraphs; photo reuse permission remains unconfirmed. Enabling a supplied image technically does not establish publication rights: confirm applicable permissions before public reuse.
+Run `npm run photos:backfill` to fill missing or unverified photos on existing matching headlines still in the current feeds. It updates only the preview and logs the count per source. Articles outside the RSS window cannot be refreshed this way.
 
 Additional publishers checked but not enabled: News.bg, Money.bg, Topsport.bg, Lifestyle.bg, Investor and Dnes have noncommercial-only RSS terms or require written aggregation permission. RuseMedia's advertised feed returns HTTP 500. Publicly accessible feeds/photos alone are not treated as reuse permission.
 
@@ -137,7 +125,7 @@ Copy the exact model ID from `http://127.0.0.1:1234/v1/models`. Restart the coll
 
 Local requests use a compact catalog of topic IDs, English names and parent links, a JSON schema restricting output to allowed IDs, temperature 0 and a 60-second timeout. Start with an 8192-token context and verify the full request fits your model configuration; increasing context also increases memory use. Backend validation, cached classifications and keyword fallback remain active. Stop the worker before testing a bounded backfill with `npm run tags:backfill -- --limit=5`.
 
-The site reads stored tags, so visitors do not call the model. If LM Studio is unavailable, collection falls back to keyword rules for the rest of that run. Previously classified articles in that run may receive keyword tags again; their successful classification cache is retained and reused when the model returns. Local model quality must be checked on representative Bulgarian headlines.
+The site reads stored tags, so visitors do not call the model. After a model error the collector stops inference for the rest of that run. It still applies cached classifications for matching text and model version. New or changed inputs use keyword rules. Local model quality must be checked on representative Bulgarian headlines.
 
 The model receives the headline and RSS excerpt, up to 500 characters each (200 for the Actualno excerpt). It returns up to five topic IDs. Valid results replace keyword topics and keep geographic tags. MongoDB caches the selected IDs, including an empty result, by input hash and classifier version.
 
@@ -174,9 +162,9 @@ Articles accept optional `source`, `tag`, `q`, `period`, `sort`, `cursor`, and `
 
 Click **Refresh news** to reload the first page with the active filters. The collector continues to fetch RSS in the background.
 
-Collection timestamps are ISO strings, or `null` before the first attempt/success. Each source's attempt is saved before fetching; success is saved only after its feed has been fetched and its valid entries saved, including an empty feed. Failed checks preserve the previous success timestamp. Timestamps identify the start of that collection run, rather than article publication times. Status includes enabled sources only; it does not expose feed URLs or internal errors.
+Collection timestamps are ISO strings, or `null` before the first attempt/success. Each source's attempt is saved before fetching; success is saved only after its feed has been fetched and its valid entries saved, including an empty feed. Failed checks preserve the previous success timestamp. Attempt and success timestamps mark the start and completion of each source check. Status includes enabled sources only; it does not expose feed URLs or internal errors.
 
-Collection status remains available at `/api/sources/status` for operational checks. The reader-facing page does not show or poll collection timestamps. Background collection and optional failure emails are unaffected.
+The Sources panel reads `/api/sources/status` on page load and manual refresh. Times use Europe/Sofia. The page URL preserves the selected filters for sharing, reloads and browser navigation.
 
 ## Checks
 

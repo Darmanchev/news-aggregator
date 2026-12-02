@@ -10,7 +10,7 @@ export interface ArticleInput {
   publishedAt: Date;
   tags: string[];
   classification?: TagClassification;
-  preview?: { imageUrl: string; author: string; excerpt: string } | null;
+  preview?: { origin?: 'rss'; imageUrl: string; author: string; excerpt: string } | null;
 }
 
 const articleSchema = new Schema<ArticleInput & { firstSeenAt: Date }>({
@@ -27,6 +27,7 @@ const articleSchema = new Schema<ArticleInput & { firstSeenAt: Date }>({
     tags: [{ type: String }],
   }, { _id: false }), default: undefined },
   preview: { type: new Schema({
+    origin: { type: String, enum: ['rss'] },
     imageUrl: { type: String, required: true, maxlength: 2048 },
     author: { type: String, default: '', maxlength: 200 },
     excerpt: { type: String, default: '', maxlength: 500 },

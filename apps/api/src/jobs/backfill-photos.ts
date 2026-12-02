@@ -1,35 +1,32 @@
 import { readConfig } from '../config.js';
 import { connectDatabase, disconnectDatabase } from '../infrastructure/database.js';
 import { Article } from '../modules/articles/articles.model.js';
-import { fetchArticlePreview } from '../modules/ingestion/article-metadata.client.js';
-import { collectSources } from '../modules/ingestion/ingestion.service.js';
+import { normalizeArticle } from '../modules/ingestion/article.normalizer.js';
+import { fetchFeed } from '../modules/ingestion/rss.client.js';
 import { sources } from '../modules/sources/sources.config.js';
 
 try {
   await connectDatabase(readConfig().mongoUri);
-  const collection = await collectSources(sources);
-  console.log(JSON.stringify({ collection }));
-  if (collection.failed.length) process.exitCode = 1;
-  const report = { checked: 0, added: 0, unavailable: 0, failed: 0 };
-  const cursor = Article.find({ sourceId: { $in: sources.map(({ id }) => id) }, preview: null }).lean().cursor();
-  try {
-    for await (const article of cursor) {
-      report.checked++;
-      try {
-        const preview = await fetchArticlePreview(article, {});
-        if (!preview) { report.unavailable++; continue; }
-        const result = await Article.updateOne({ _id: article._id, preview: null }, { $set: { preview } }, { runValidators: true });
-        report.added += result.modifiedCount;
-      } catch (error) {
-        report.failed++;
-        console.error(JSON.stringify({ sourceId: article.sourceId, articleId: article._id.toString(), error: error instanceof Error ? error.message : 'Photo lookup failed' }));
+  for (const source of sources.filter((source) => source.imageHosts?.length)) {
+    try {
+      const feed = await fetchFeed(source.feedUrl);
+      let updated = 0;
+      for (const item of feed.items) {
+        const article = normalizeArticle(item, source.id, new Date());
+        if (!article?.preview) continue;
+        const result = await Article.updateOne({
+          sourceId: source.id, externalId: article.externalId, title: article.title,
+          'preview.origin': { $ne: 'rss' },
+        }, { $set: { preview: article.preview } }, { runValidators: true });
+        updated += result.modifiedCount;
       }
-      if (report.checked % 25 === 0) console.log(JSON.stringify({ photos: report }));
+      console.log(JSON.stringify({ sourceId: source.id, updated }));
+    } catch (error) {
+      console.error(source.id, error instanceof Error ? error.message : 'Photo update failed');
+      process.exitCode = 1;
     }
-  } finally { await cursor.close(); }
-  console.log(JSON.stringify({ photos: report }));
-  if (report.failed) process.exitCode = 1;
+  }
 } catch (error) {
-  console.error('Photo refresh failed:', error instanceof Error ? error.message : 'Unknown error');
+  console.error(error instanceof Error ? error.message : 'Photo update failed');
   process.exitCode = 1;
 } finally { await disconnectDatabase(); }

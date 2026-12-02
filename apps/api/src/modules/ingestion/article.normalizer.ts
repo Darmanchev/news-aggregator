@@ -31,12 +31,12 @@ export function normalizePreview(item: Item, sourceId: string): ArticleInput['pr
   const imageUrl = item.enclosure?.url ?? (embedded ? decodeHTML(embedded) : undefined);
   const author = plainText(item.creator);
   const excerpt = articleExcerpt(item, sourceId);
-  if (source.previewPolicy?.requireAttribution && (!author || !excerpt)) return null;
+  if (!author || !excerpt) return null;
   if (author.length > 200 || typeof imageUrl !== 'string' || imageUrl.length > 2048) return null;
   try {
     const image = new URL(imageUrl);
     if (!isSourceImageUrl(image.href, sourceId)) return null;
-    return { imageUrl: image.href, author, excerpt };
+    return { origin: 'rss', imageUrl: image.href, author, excerpt };
   } catch { return null; }
 }
 

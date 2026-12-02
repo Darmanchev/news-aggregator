@@ -25,13 +25,13 @@ describe('licensed RSS previews', () => {
     expect(normalizeArticle(item, 'telegraph', now)).not.toHaveProperty('preview');
   });
 
-  it('accepts Telegraph image/jpg enclosures from its actual CDN', () => {
-    expect(normalizeArticle({ ...item, enclosure: { url: 'https://m.netinfo.bg/media/story.jpg', type: 'image/jpg' } }, 'telegraph', now)?.preview?.imageUrl).toBe('https://m.netinfo.bg/media/story.jpg');
+  it('keeps Telegraph headline-only even for its own CDN', () => {
+    expect(normalizeArticle({ ...item, enclosure: { url: 'https://m.netinfo.bg/media/story.jpg', type: 'image/jpg' } }, 'telegraph', now)?.preview?.imageUrl).toBeUndefined();
   });
 
   it('keeps Actualno feed photos with author and at most 200 excerpt characters', () => {
     const entry = { ...item, content: 'а'.repeat(300), enclosure: { url: 'https://cdn.actualno.eu/news/photo.jpg', type: 'image/jpg' } };
-    expect(normalizeArticle(entry, 'actualno', now)?.preview).toEqual({ imageUrl: entry.enclosure.url, author: item.creator, excerpt: 'а'.repeat(200) });
+    expect(normalizeArticle(entry, 'actualno', now)?.preview).toEqual({ origin: 'rss', imageUrl: entry.enclosure.url, author: item.creator, excerpt: 'а'.repeat(200) });
     expect(normalizeArticle({ ...entry, creator: '' }, 'actualno', now)).not.toHaveProperty('preview');
     expect(normalizeArticle({ ...entry, content: '' }, 'actualno', now)).not.toHaveProperty('preview');
     for (const sourceId of ['dariknews', 'kaldata']) expect(normalizeArticle(entry, sourceId, now)).not.toHaveProperty('preview');
@@ -41,14 +41,14 @@ describe('licensed RSS previews', () => {
     expect(normalizeArticle({ ...item, enclosure: undefined, contentSnippet: 'Анонс от Дневник.',
       content: '<img src="https://img.dnevnik.bg/shimg/story.jpg?a=1&amp;b=2" /><br />Анонс от Дневник.',
     }, 'dnevnik', now)?.preview).toEqual({
-      imageUrl: 'https://img.dnevnik.bg/shimg/story.jpg?a=1&b=2', author: item.creator, excerpt: 'Анонс от Дневник.',
+      origin: 'rss', imageUrl: 'https://img.dnevnik.bg/shimg/story.jpg?a=1&b=2', author: item.creator, excerpt: 'Анонс от Дневник.',
     });
   });
 
-  it('keeps Kaldata RSS cover photos and rejects images from other hosts', () => {
+  it('keeps Kaldata headline-only even when RSS supplies a photo', () => {
     const entry = { ...item, enclosure: undefined, content: '<img width="300" height="168" src="https://www.kaldata.com/wp-content/uploads/2026/11/cover.webp" class="cover" />' };
     expect(normalizeArticle(entry, 'kaldata', now)?.preview?.imageUrl)
-      .toBe('https://www.kaldata.com/wp-content/uploads/2026/11/cover.webp');
+      .toBeUndefined();
     expect(normalizeArticle({ ...entry, content: entry.content.replace('www.kaldata.com', 'evil.example') }, 'kaldata', now)).not.toHaveProperty('preview');
   });
 

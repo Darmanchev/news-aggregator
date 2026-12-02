@@ -4,9 +4,13 @@ import { sources, isSourceImageUrl } from '../sources/sources.config.js';
 import type { ArticleQuery } from './articles.validation.js';
 import { expandTags, tagFilterIds } from '../tagging/tagging.service.js';
 
-export async function findArticlePreview(sourceId: string, externalId: string): Promise<ArticleInput['preview']> {
-  const article = await Article.findOne({ sourceId, externalId }).select('preview').lean();
-  return article?.preview && isSourceImageUrl(article.preview.imageUrl, sourceId) ? article.preview : null;
+export function publicPreview(article: ArticleInput) {
+  const { preview, sourceId } = article;
+  // Actualno only ever supplied RSS previews. Other old records have unknown origins.
+  if (!preview || (preview.origin !== 'rss' && sourceId !== 'actualno')
+    || !preview.author?.trim() || !preview.excerpt?.trim() || !isSourceImageUrl(preview.imageUrl, sourceId)) return null;
+  const limit = sources.find((source) => source.id === sourceId)?.previewPolicy?.maxExcerptLength ?? 500;
+  return { imageUrl: preview.imageUrl, author: preview.author, excerpt: preview.excerpt.slice(0, limit) };
 }
 
 export async function saveArticle(article: ArticleInput, now: Date): Promise<void> {
@@ -82,7 +86,7 @@ export async function listArticles(query: ArticleQuery) {
         sourceId: article.sourceId,
         sourceName: source?.name ?? article.sourceId,
         imageLabel: source?.previewPolicy?.imageLabel ?? null,
-        preview: article.preview && isSourceImageUrl(article.preview.imageUrl, article.sourceId) ? article.preview : null,
+        preview: publicPreview(article),
       };
     }),
     nextCursor: rows.length > query.limit && last

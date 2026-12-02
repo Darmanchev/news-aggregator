@@ -25,27 +25,6 @@ it('does not start a collection after cancellation', async () => {
   expect(loadFeed).not.toHaveBeenCalled();
 });
 
-it('stops during preview loading without saving the article or reporting a source outage', async () => {
-  vi.spyOn(Query.prototype, 'exec').mockResolvedValue(null);
-  const save = vi.spyOn(Article, 'updateOne').mockResolvedValue(updated);
-  const status = vi.spyOn(SourceStatus, 'updateOne').mockResolvedValue(updated);
-  const controller = new AbortController();
-  const report = await collectSources([source, { ...source, id: 'later' }], {
-    now, signal: controller.signal,
-    loadFeed: async () => ({ items: [{ ...item, enclosure: undefined }, { ...item, guid: 'later' }] }),
-    loadPreview: async (_article, _item, signal) => {
-      expect(signal).toBe(controller.signal);
-      controller.abort();
-      signal?.throwIfAborted();
-      return null;
-    },
-  });
-  expect(report).toEqual({ processed: 0, skipped: 0, failed: [] });
-  expect(save).not.toHaveBeenCalled();
-  expect(status).toHaveBeenCalledExactlyOnceWith({ _id: 'offnews' }, { $set: { lastAttemptAt: now } },
-    { upsert: true, runValidators: true });
-});
-
 it('does not mark an empty feed successful after cancellation', async () => {
   const status = vi.spyOn(SourceStatus, 'updateOne').mockResolvedValue(updated);
   const controller = new AbortController();
@@ -58,15 +37,18 @@ it('does not mark an empty feed successful after cancellation', async () => {
     { upsert: true, runValidators: true });
 });
 
-it('keeps the count of saved articles when cancellation interrupts a later article', async () => {
-  vi.spyOn(Query.prototype, 'exec').mockResolvedValue(null);
+it('keeps the count of saved articles when cancellation follows a write', async () => {
+  const controller = new AbortController();
   const save = vi.spyOn(Article, 'updateOne').mockResolvedValue(updated);
   vi.spyOn(SourceStatus, 'updateOne').mockResolvedValue(updated);
-  const controller = new AbortController();
+  vi.spyOn(Query.prototype, 'exec').mockResolvedValue(null);
   const report = await collectSources([source], {
     now, signal: controller.signal,
-    loadFeed: async () => ({ items: [item, { ...item, guid: 'cancelled', enclosure: undefined }] }),
-    loadPreview: async () => { controller.abort(); controller.signal.throwIfAborted(); return null; },
+    loadFeed: async () => ({ items: [item, { ...item, title: 'Cancelled' }] }),
+    classifier: { version: 'v1', classify: async (title) => {
+      if (title === 'Cancelled') controller.abort();
+      return [];
+    } },
   });
   expect(report).toEqual({ processed: 1, skipped: 0, failed: [] });
   expect(save).toHaveBeenCalledExactlyOnceWith({ sourceId: 'offnews', externalId: 'broken' },
@@ -105,15 +87,40 @@ it('reports multiple failed articles once for their source and still processes v
   expect(report.failed[0]?.message).toContain('First write failed');
 });
 
-it('still saves the headline when a missing preview cannot be fetched', async () => {
+it('saves headlines when RSS supplies no preview', async () => {
   vi.spyOn(Query.prototype, 'exec').mockResolvedValue(null);
   const save = vi.spyOn(Article, 'updateOne').mockResolvedValue(updated);
   vi.spyOn(SourceStatus, 'updateOne').mockResolvedValue(updated);
   const report = await collectSources([source], {
     now, loadFeed: async () => ({ items: [{ ...item, enclosure: undefined }] }),
-    loadPreview: async () => { throw new Error('Metadata unavailable'); },
   });
   expect(report).toEqual({ processed: 1, skipped: 0, failed: [] });
   expect(save).toHaveBeenCalledWith({ sourceId: 'offnews', externalId: 'broken' },
     expect.objectContaining({ $set: expect.objectContaining({ title: item.title, preview: null }) }), expect.anything());
+});
+
+it('reuses an unchanged classification after another article fails inference', async () => {
+  const { taggingInputHash } = await import('../src/modules/tagging/tagging.classification.js');
+  const classification = { version: 'v1', inputHash: taggingInputHash(item.title, ''), tags: ['medtop:15000000'] };
+  vi.spyOn(Query.prototype, 'exec').mockResolvedValueOnce(null).mockResolvedValueOnce({ classification });
+  const save = vi.spyOn(Article, 'updateOne').mockResolvedValue(updated);
+  vi.spyOn(SourceStatus, 'updateOne').mockResolvedValue(updated);
+  const classify = vi.fn().mockRejectedValue(new Error('offline'));
+  await collectSources([source], { loadFeed: async () => ({ items: [item, { ...item, guid: 'cached' }] }),
+    classifier: { version: 'v1', classify } });
+  expect(classify).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenLastCalledWith({ sourceId: source.id, externalId: 'cached' },
+    expect.objectContaining({ $set: expect.objectContaining({ tags: expect.arrayContaining(classification.tags) }) }), expect.anything());
+});
+
+it('records completion after the RSS fetch finishes', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(now);
+    const finished = new Date(now.getTime() + 15000);
+    const status = vi.spyOn(SourceStatus, 'updateOne').mockResolvedValue(updated);
+    await collectSources([source], { loadFeed: async () => { vi.setSystemTime(finished); return { items: [] }; } });
+    expect(status).toHaveBeenLastCalledWith({ _id: source.id },
+      { $set: { lastSuccessAt: finished, firstFailureAt: null, lastAlertAt: null } }, { runValidators: true });
+  } finally { vi.useRealTimers(); }
 });
