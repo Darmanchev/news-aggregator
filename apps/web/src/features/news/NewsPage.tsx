@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { NewsCard } from "./NewsCard";
 import { NewsFilters } from "./NewsFilters";
 import { TopicPanel } from "./TopicPanel";
-import { fetchOptions, fetchSourceUpdates, filterParams, readFilters, type Filters, type Option } from "./news.api";
+import { fetchLastCollectionAt, fetchOptions, filterParams, readFilters, type Filters, type Option } from "./news.api";
 import { useNewsFeed } from "./useNewsFeed";
 
 export function NewsPage() {
   const [filters, setFilters] = useState(readFilters);
-  const [updates, setUpdates] = useState<Record<string, string | null>>({});
+  const [lastCollectionAt, setLastCollectionAt] = useState<string | null>(null);
   const [options, setOptions] = useState<{ sources: Option[]; tags: Option[] }>(
     { sources: [], tags: [] },
   );
@@ -38,9 +38,9 @@ export function NewsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchSourceUpdates(controller.signal)
-      .then((value) => { if (!controller.signal.aborted) setUpdates(value); })
-      .catch(() => { if (!controller.signal.aborted) setUpdates({}); });
+    void fetchLastCollectionAt(controller.signal)
+      .then((value) => { if (!controller.signal.aborted) setLastCollectionAt(value); })
+      .catch(() => { if (!controller.signal.aborted) setLastCollectionAt(null); });
     return () => controller.abort();
   }, [newsRefreshKey]);
 
@@ -194,49 +194,20 @@ export function NewsPage() {
                 </p>
               )}
             </section>
-            <aside className="reading-notes" aria-label="About this feed">
-              <h2>Sources</h2>
-              <p className="aside-small">Last successful RSS check · Sofia time</p>
-              {options.sources.map(({ id, name }) => {
-                const at = updates[id];
-                return <div className="source-row" key={id}>
-                  <span>{name}</span>
-                  {at ? <time dateTime={at}>{new Date(at).toLocaleString("en-GB", {
+            {lastCollectionAt && (
+              <p className="last-updated">
+                Last updated ·{" "}
+                <time dateTime={lastCollectionAt}>
+                  {new Date(lastCollectionAt).toLocaleString("en-GB", {
                     dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia",
-                  })}</time> : <span>{at === null ? "Not checked yet" : "Status unavailable"}</span>}
-                </div>;
-              })}
-              <div className="aside-divider" />
-              <h3>A note on topics</h3>
-              <p className="aside-small">
-                Topics are assigned automatically from publisher categories and
-                text. Some stories may have no topic or an imperfect match.
+                  })}
+                </time>{" "}· Sofia time
               </p>
-            </aside>
+            )}
           </div>
         </main>
         <footer className="footer">
           <span>THE BULGARIAN BRIEF</span>
-          <span>
-            Headlines belong to their publishers. Read at the source.{" "}
-            <span aria-hidden="true">↗</span> Topics adapted from{" "}
-            <a
-              href="https://iptc.org/standards/media-topics/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              IPTC Media Topics
-            </a>{" "}
-            under{" "}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              CC BY 4.0
-            </a>
-            .
-          </span>
         </footer>
       </div>
     </>

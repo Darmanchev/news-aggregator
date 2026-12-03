@@ -66,7 +66,8 @@ export function recordArticleOpen(id: string) {
   void fetch(`/api/articles/${encodeURIComponent(id)}/open`, { method: 'POST', keepalive: true }).catch(() => {});
 }
 
-export async function fetchSourceUpdates(signal: AbortSignal): Promise<Record<string, string | null>> {
-  const { items } = await getJson<{ items: { sourceId: string; lastSuccessAt: string | null }[] }>('/api/sources/status', signal);
-  return Object.fromEntries(items.map(({ sourceId, lastSuccessAt }) => [sourceId, lastSuccessAt]));
+export async function fetchLastCollectionAt(signal: AbortSignal) {
+  const { items } = await getJson<{ items: { lastSuccessAt: string | null }[] }>('/api/sources/status', signal);
+  return items.reduce<string | null>((latest, { lastSuccessAt }) =>
+    lastSuccessAt && (!latest || lastSuccessAt > latest) ? lastSuccessAt : latest, null);
 }

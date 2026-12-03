@@ -11,7 +11,12 @@ const json = (value: unknown) => new Response(JSON.stringify(value), { headers: 
 function mockApi(articles: (url: URL) => Response | Promise<Response>) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = new URL(String(input), 'http://localhost');
-    if (url.pathname.endsWith('/sources/status')) return json({ items: [{ sourceId: 'mediapool', lastAttemptAt: new Date().toISOString(), lastSuccessAt: new Date().toISOString() }] });
+    if (url.pathname.endsWith('/sources/status')) return json({ items: [
+      { sourceId: 'mediapool', lastSuccessAt: '2026-10-20T12:00:00.000Z' },
+      { sourceId: 'telegraph', lastSuccessAt: '2026-10-20T12:05:00.000Z' },
+      { sourceId: 'offnews', lastSuccessAt: '2026-10-20T11:55:00.000Z' },
+      { sourceId: 'dnevnik', lastSuccessAt: null },
+    ] });
     if (url.pathname.endsWith('/sources')) return json({ items: [{ id: 'mediapool', name: 'Mediapool' }] });
     if (url.pathname.endsWith('/tags')) return json({ items: [{ id: 'sofia', name: 'София' }] });
     return articles(url);
@@ -52,8 +57,10 @@ describe('news feed', () => {
     render(<NewsPage />);
     expect(await screen.findByRole('link', { name: 'Новини от София' })).toHaveAttribute('href', 'https://example.com/1');
     expect(screen.getByText('20 Oct 2026', { exact: false })).toBeInTheDocument();
-    expect(await screen.findByText(/Last successful RSS check/)).toBeInTheDocument();
-    await waitFor(() => expect(document.querySelector(".source-row time")).toHaveAttribute("datetime"));
+    const updatedAt = await screen.findByText('20/10/2026, 15:05');
+    expect(updatedAt).toHaveAttribute('datetime', '2026-10-20T12:05:00.000Z');
+    expect(updatedAt.parentElement).toHaveTextContent('Last updated');
+    expect(screen.queryByRole('heading', { name: 'Sources' })).not.toBeInTheDocument();
   });
 
   it('recovers from a failed request when the reader retries', async () => {
