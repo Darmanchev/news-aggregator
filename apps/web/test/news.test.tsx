@@ -59,8 +59,22 @@ describe('news feed', () => {
     expect(screen.getByText('20 Oct 2026', { exact: false })).toBeInTheDocument();
     const updatedAt = await screen.findByText('20/10/2026, 15:05');
     expect(updatedAt).toHaveAttribute('datetime', '2026-10-20T12:05:00.000Z');
-    expect(updatedAt.parentElement).toHaveTextContent('Last updated');
+    expect(updatedAt.parentElement).toHaveTextContent('Latest successful collection');
     expect(screen.queryByRole('heading', { name: 'Sources' })).not.toBeInTheDocument();
+  });
+
+  it('moves focus from a story topic to Headlines and announces the filtered result', async () => {
+    mockApi((url) => json({ items: [article('1', url.searchParams.has('tag') ? 'Filtered story' : 'First story')], nextCursor: null }));
+    render(<NewsPage />);
+    const topic = await screen.findByRole('button', { name: '#София' });
+    topic.focus();
+    await userEvent.keyboard('{Enter}');
+    await screen.findByRole('link', { name: 'Filtered story' });
+    expect(screen.getByRole('heading', { name: 'Headlines' })).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('1 headline shown');
+    const sort = screen.getByLabelText('Sort by');
+    await userEvent.selectOptions(sort, 'oldest');
+    expect(sort).toHaveFocus();
   });
 
   it('recovers from a failed request when the reader retries', async () => {
@@ -120,6 +134,19 @@ describe('news feed', () => {
     await userEvent.click(screen.getByRole('button', { name: /Clear filters/ }));
     expect(await screen.findByRole('link', { name: 'All headlines' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Search headlines' })).toHaveValue('');
+  });
+
+  it('clears an unsubmitted search when resetting other filters', async () => {
+    window.history.replaceState(null, '', '/?period=week');
+    mockApi(() => json({ items: [], nextCursor: null }));
+    render(<NewsPage />);
+    const user = userEvent.setup();
+    const search = screen.getByRole('searchbox', { name: 'Search headlines' });
+    await user.type(search, 'София');
+    await user.click(screen.getByRole('button', { name: /Clear filters/ }));
+    expect(search).toHaveValue('');
+    expect(location.search).toBe('');
+    await screen.findByText('No stories match these filters.');
   });
 
   it.each([

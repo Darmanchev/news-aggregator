@@ -26,9 +26,11 @@ function embeddedImageUrl(content: string = ''): string | undefined {
 
 export function normalizePreview(item: Item, sourceId: string): ArticleInput['preview'] {
   const source = sources.find(({ id }) => id === sourceId);
-  if (!source?.imageHosts || (item.enclosure && !['image/jpg', 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'].includes(item.enclosure.type ?? ''))) return null;
-  const embedded = embeddedImageUrl(item.content);
-  const imageUrl = item.enclosure?.url ?? (embedded ? decodeHTML(embedded) : undefined);
+  if (!source?.imageHosts) return null;
+  const enclosure = item.enclosure;
+  const enclosurePhoto = enclosure && ['image/jpg', 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'].includes(enclosure.type ?? '')
+    && isSourceImageUrl(enclosure.url, sourceId);
+  const imageUrl = enclosurePhoto ? enclosure.url : decodeHTML(embeddedImageUrl(item.content) ?? '');
   const author = plainText(item.creator);
   const excerpt = articleExcerpt(item, sourceId);
   if (!author || !excerpt) return null;

@@ -29,8 +29,8 @@ describe('licensed RSS previews', () => {
     expect(normalizeArticle({ ...item, enclosure: { url: 'https://m.netinfo.bg/media/story.jpg', type: 'image/jpg' } }, 'telegraph', now)?.preview?.imageUrl).toBeUndefined();
   });
 
-  it('keeps Actualno feed photos with author and at most 200 excerpt characters', () => {
-    const entry = { ...item, content: 'а'.repeat(300), enclosure: { url: 'https://cdn.actualno.eu/news/photo.jpg', type: 'image/jpg' } };
+  it.each(['cdn.actualno.eu', 'static.actualno.com'])('keeps Actualno feed photos from %s with author and at most 200 excerpt characters', (host) => {
+    const entry = { ...item, content: 'а'.repeat(300), enclosure: { url: `https://${host}/news/photo.jpg`, type: 'image/jpg' } };
     expect(normalizeArticle(entry, 'actualno', now)?.preview).toEqual({ origin: 'rss', imageUrl: entry.enclosure.url, author: item.creator, excerpt: 'а'.repeat(200) });
     expect(normalizeArticle({ ...entry, creator: '' }, 'actualno', now)).not.toHaveProperty('preview');
     expect(normalizeArticle({ ...entry, content: '' }, 'actualno', now)).not.toHaveProperty('preview');
@@ -45,11 +45,23 @@ describe('licensed RSS previews', () => {
     });
   });
 
-  it('keeps Kaldata headline-only even when RSS supplies a photo', () => {
-    const entry = { ...item, enclosure: undefined, content: '<img width="300" height="168" src="https://www.kaldata.com/wp-content/uploads/2026/11/cover.webp" class="cover" />' };
-    expect(normalizeArticle(entry, 'kaldata', now)?.preview?.imageUrl)
-      .toBeUndefined();
-    expect(normalizeArticle({ ...entry, content: entry.content.replace('www.kaldata.com', 'evil.example') }, 'kaldata', now)).not.toHaveProperty('preview');
+  it('uses the Actualno RSS description photo when the enclosure is audio', () => {
+    const imageUrl = 'https://cdn.actualno.eu/news/story.jpg';
+    const entry = { ...item, enclosure: { type: 'audio/mpeg', url: 'https://example.com/audio.mp3' },
+      content: `<img src="${imageUrl}">Кратък анонс.` };
+    expect(normalizeArticle(entry, 'actualno', now)?.preview).toEqual({
+      origin: 'rss', imageUrl, author: item.creator, excerpt: 'Кратък анонс.',
+    });
+  });
+
+  it('uses the Kaldata photo embedded in the RSS description', () => {
+    const imageUrl = 'https://www.kaldata.com/wp-content/uploads/2026/12/Samsung_SolveForTomorrow-300x169.jpg';
+    const entry = { ...item, creator: 'Светлин Желев', enclosure: undefined,
+      content: `<img width="300" height="169" src="${imageUrl}" class="wp-post-image">Ясни са отборите полуфиналисти.` };
+    expect(normalizeArticle(entry, 'kaldata', now)?.preview).toEqual({
+      origin: 'rss', imageUrl, author: entry.creator, excerpt: 'Ясни са отборите полуфиналисти.',
+    });
+    expect(normalizeArticle({ ...entry, content: entry.content.replace('www.kaldata.com', 'other.example') }, 'kaldata', now)).not.toHaveProperty('preview');
   });
 
   it('does not mistake other attributes for an embedded photo URL or allow an unapproved host', () => {

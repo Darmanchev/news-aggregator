@@ -20,12 +20,13 @@ export const sources: Source[] = [
   { id: 'dnevnik', name: 'Дневник', feedUrl: 'https://www.dnevnik.bg/rss/', imageHosts: ['img.dnevnik.bg'] },
   {
     id: 'actualno', name: 'Actualno.com', feedUrl: 'https://www.actualno.com/rss/novini-new',
-    imageHosts: ['cdn.actualno.eu'],
+    imageHosts: ['cdn.actualno.eu', 'static.actualno.com'],
     previewPolicy: { maxExcerptLength: 200 },
   },
   { id: 'dariknews', name: 'DarikNews.bg · Нет Инфо', feedUrl: 'https://dariknews.bg/rss.php' },
   {
     id: 'kaldata', name: 'Kaldata.com · Калдейта Ком', feedUrl: 'https://www.kaldata.com/feed',
+    imageHosts: ['www.kaldata.com'],
   },
 ];
 

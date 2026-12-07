@@ -10,6 +10,7 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
+    "dev:local": "npm run db:up && node --env-file=.env.example --env-file-if-exists=.env --run dev",
     "dev": "concurrently -k -n api,web,collector \"npm run dev -w @news/api\" \"npm run dev -w @news/web\" \"npm run collect:watch -w @news/api\"",
     "build": "npm run build -w @news/web && npm run build -w @news/api",
     "typecheck": "npm run typecheck --workspaces",

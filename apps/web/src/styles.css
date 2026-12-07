@@ -8,21 +8,15 @@ button:disabled { cursor: wait; opacity: .55; }
 :focus-visible { outline: 3px solid #bc482e; outline-offset: 5px; }
 .page-shell { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 .skip-link { position: absolute; left: 16px; top: -100px; z-index: 2; padding: 16px; background: white; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link:focus { top: 16px; }
-.masthead { min-height: 116px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d5d8d0; gap: 24px; }
+.masthead { min-height: 116px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: flex; align-items: center; gap: 13px; font-size: 12px; font-weight: 800; letter-spacing: 1.9px; line-height: 1.5; text-decoration: none; }
 .brand-mark { color: #bc482e; font: bold 48px Georgia, serif; letter-spacing: -5px; margin-right: 5px; }
 .edition { font-size: 12px; color: #566158; text-align: right; }
-.edition-dot { width: 6px; height: 6px; display: inline-block; margin-right: 8px; background: #6c7e50; border-radius: 50%; }
-.edition-small { display: block; font-size: 9px; letter-spacing: 1.7px; margin-top: 10px; color: #687269; }
-.introduction { padding: 62px 0 52px; position: relative; }
-.eyebrow { font-size: 10px; letter-spacing: 2px; font-weight: 700; color: #a13b25; margin: 0 0 20px; }
-h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(52px, 6.5vw, 86px); line-height: 1.04; letter-spacing: -3.6px; font-weight: 400; margin: 0; }
-h1 em { color: #bc482e; font-weight: 400; }
-.intro-copy { font-size: 15px; color: #637066; line-height: 1.8; margin: 24px 0 0; }
 .content-layout { border-top: 3px solid #303a32; padding-top: 28px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.section-heading h2 { font: 400 31px Georgia, serif; letter-spacing: -.8px; margin: 0; }
+.section-heading h1 { font: 400 31px Georgia, serif; letter-spacing: -.8px; margin: 0; }
 .text-button { border: 0; background: transparent; color: #566158; padding: 5px 0; font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
 .refresh { text-decoration: none; }
 .refresh span { display: inline-block; font-size: 20px; vertical-align: -2px; margin-left: 8px; }
@@ -59,20 +53,14 @@ h1 em { color: #bc482e; font-weight: 400; }
 .load-more:hover { background: #eeefe8; }
 .end-note { text-align: center; padding: 22px 0; color: #637066; font-size: 11px; }
 .footer { border-top: 1px solid #d5d8d0; margin-top: 70px; padding: 25px 0 35px; font-size: 10px; color: #637066; line-height: 1.7; letter-spacing: 1.4px; font-weight: 700; }
-@media (min-width: 1100px) { .intro-copy { position: absolute; right: 0; bottom: 60px; width: 330px; } }
 @media (max-width: 1000px) { .news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 850px) { .page-shell { padding: 0 28px; } }
 @media (max-width: 640px) {
   .page-shell { padding: 0 22px; }
   .masthead { min-height: 95px; }
   .edition { max-width: 135px; font-size: 10px; line-height: 1.6; }
-  .edition-small { font-size: 8px; letter-spacing: .8px; margin-top: 5px; }
   .brand { font-size: 9px; letter-spacing: 1.2px; gap: 9px; }
   .brand-mark { font-size: 41px; }
-  .introduction { padding: 40px 0 34px; }
-  h1 { font-size: 58px; letter-spacing: -2.5px; }
-  .intro-copy { font-size: 13px; margin-top: 20px; }
-  .desktop-break { display: none; }
   .content-layout { display: block; padding-top: 23px; }
   .filters { gap: 12px; }
   .filters label { flex: 1; min-width: 0; }
@@ -102,6 +90,7 @@ h1 em { color: #bc482e; font-weight: 400; }
 .topic-chip { display: inline-flex; max-width: 100%; align-items: stretch; }
 .topic-panel .tag { font-size: 12px; overflow-wrap: anywhere; }
 .topic-panel .tag[aria-pressed="true"] { color: #fff; background: #465a40; border-color: #465a40; }
+.topic-panel .tag[aria-pressed="true"]::before { content: ""; display: inline-block; width: .32em; height: .62em; margin-right: .55em; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .topic-chip:has(.topic-star) .tag { border-radius: 4px 0 0 4px; }
 .topic-star { background: #f8f5f0; color: #687269; border: 1px solid #dce1d5; border-left: 0; border-radius: 0 4px 4px 0; padding: 5px 8px; }
 .topic-star[aria-pressed="true"] { color: #80501f; }

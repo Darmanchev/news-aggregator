@@ -10,6 +10,12 @@ interface Props {
 export function NewsFilters({ filters, sources, onChange }: Props) {
   const [search, setSearch] = useState(filters.q);
   useEffect(() => { setSearch(filters.q); }, [filters.q]);
+
+  function clearFilters() {
+    setSearch('');
+    onChange({ source: '', tag: '', q: '' });
+  }
+
   return <div className="filters">
     <form className="headline-search" role="search" onSubmit={(event) => {
       event.preventDefault();
@@ -33,6 +39,6 @@ export function NewsFilters({ filters, sources, onChange }: Props) {
       <option value="popular">Most opened in 7 days</option>
     </select></label>
     {(filters.source || filters.tag || filters.q || filters.period && filters.period !== 'year' || filters.sort && filters.sort !== 'newest') &&
-      <button className="text-button clear-filters" onClick={() => onChange({ source: '', tag: '', q: '' })}>Clear filters ×</button>}
+      <button type="button" className="text-button clear-filters" onClick={clearFilters}>Clear filters ×</button>}
   </div>;
 }

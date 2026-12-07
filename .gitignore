@@ -8,4 +8,5 @@ coverage/
 .DS_Store
 docs/
 AGENTS.md
+.unslop-anything
 

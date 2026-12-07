@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NewsCard } from "./NewsCard";
 import { NewsFilters } from "./NewsFilters";
 import { TopicPanel } from "./TopicPanel";
@@ -6,6 +6,7 @@ import { fetchLastCollectionAt, fetchOptions, filterParams, readFilters, type Fi
 import { useNewsFeed } from "./useNewsFeed";
 
 export function NewsPage() {
+  const feedHeading = useRef<HTMLHeadingElement>(null);
   const [filters, setFilters] = useState(readFilters);
   const [lastCollectionAt, setLastCollectionAt] = useState<string | null>(null);
   const [options, setOptions] = useState<{ sources: Option[]; tags: Option[] }>(
@@ -77,24 +78,10 @@ export function NewsPage() {
             </span>
           </a>
           <div className="edition">
-            <span className="edition-dot" aria-hidden="true" />
-            Independent sources. One reading list.
-            <span className="edition-small">BULGARIA / RSS EDITION</span>
+            Headlines from Bulgarian publishers
           </div>
         </header>
         <main>
-          <section className="introduction" aria-labelledby="page-title">
-            <h1 id="page-title">
-              Your window
-              <br />
-              into <em>Bulgaria.</em>
-            </h1>
-            <p className="intro-copy">
-              The latest headlines from Bulgarian publishers,
-              <br className="desktop-break" /> gathered in one place. Go
-              straight to the source.
-            </p>
-          </section>
           <div className="content-layout">
             <TopicPanel
               tags={options.tags}
@@ -108,7 +95,7 @@ export function NewsPage() {
               tabIndex={-1}
             >
               <div className="section-heading">
-                <h2 id="feed-title">The latest</h2>
+                <h1 id="feed-title" ref={feedHeading} tabIndex={-1}>Headlines</h1>
                 <button
                   className="text-button refresh"
                   onClick={refresh}
@@ -130,19 +117,21 @@ export function NewsPage() {
                   </button>
                 </div>
               )}
+              <div role="status" className={loading ? "feed-status" : "visually-hidden"}>
+                {loading ? "Gathering the headlines…" : !error &&
+                  `${articles.length} ${articles.length === 1 ? "headline" : "headlines"} shown.`}
+              </div>
               <div aria-busy={loading || loadingMore}>
-                {loading && (
-                  <p role="status" className="feed-status">
-                    Gathering the headlines…
-                  </p>
-                )}
                 <div className="news-grid">
                   {articles.map((article) => (
                     <NewsCard
                       key={article.id}
                       article={article}
                       tags={options.tags}
-                      onTag={selectTag}
+                      onTag={(tag) => {
+                        feedHeading.current?.focus();
+                        selectTag(tag);
+                      }}
                     />
                   ))}
                 </div>
@@ -196,7 +185,7 @@ export function NewsPage() {
             </section>
             {lastCollectionAt && (
               <p className="last-updated">
-                Last updated ·{" "}
+                Latest successful collection ·{" "}
                 <time dateTime={lastCollectionAt}>
                   {new Date(lastCollectionAt).toLocaleString("en-GB", {
                     dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia",
