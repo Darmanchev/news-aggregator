@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { NewsCard } from "./NewsCard";
 import { NewsFilters } from "./NewsFilters";
 import { TopicPanel } from "./TopicPanel";
-import { fetchLastCollectionAt, fetchOptions, filterParams, readFilters, type Filters, type Option } from "./news.api";
+import {
+  fetchLastCollectionAt,
+  fetchOptions,
+  filterParams,
+  readFilters,
+  type Filters,
+  type Option,
+} from "./news.api";
 import { useNewsFeed } from "./useNewsFeed";
 
 export function NewsPage() {
@@ -40,8 +47,12 @@ export function NewsPage() {
   useEffect(() => {
     const controller = new AbortController();
     void fetchLastCollectionAt(controller.signal)
-      .then((value) => { if (!controller.signal.aborted) setLastCollectionAt(value); })
-      .catch(() => { if (!controller.signal.aborted) setLastCollectionAt(null); });
+      .then((value) => {
+        if (!controller.signal.aborted) setLastCollectionAt(value);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLastCollectionAt(null);
+      });
     return () => controller.abort();
   }, [newsRefreshKey]);
 
@@ -53,10 +64,12 @@ export function NewsPage() {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
-    if (url.href !== window.location.href) window.history.pushState(null, "", url);
+    if (url.href !== window.location.href)
+      window.history.pushState(null, "", url);
     setFilters(next);
   }
-  const selectTag = (tag: string) => changeFilters({ ...filters, tag: filters.tag === tag ? "" : tag });
+  const selectTag = (tag: string) =>
+    changeFilters({ ...filters, tag: filters.tag === tag ? "" : tag });
   const refresh = () => setNewsRefreshKey((value) => value + 1);
   const retryOptions = () => setOptionsRetryKey((value) => value + 1);
 
@@ -77,9 +90,7 @@ export function NewsPage() {
               BRIEF
             </span>
           </a>
-          <div className="edition">
-            Headlines from Bulgarian publishers
-          </div>
+          <div className="edition">Headlines from Bulgarian publishers</div>
         </header>
         <main>
           <div className="content-layout">
@@ -95,7 +106,9 @@ export function NewsPage() {
               tabIndex={-1}
             >
               <div className="section-heading">
-                <h1 id="feed-title" ref={feedHeading} tabIndex={-1}>Headlines</h1>
+                <h1 id="feed-title" ref={feedHeading} tabIndex={-1}>
+                  Headlines
+                </h1>
                 <button
                   className="text-button refresh"
                   onClick={refresh}
@@ -117,9 +130,14 @@ export function NewsPage() {
                   </button>
                 </div>
               )}
-              <div role="status" className={loading ? "feed-status" : "visually-hidden"}>
-                {loading ? "Gathering the headlines…" : !error &&
-                  `${articles.length} ${articles.length === 1 ? "headline" : "headlines"} shown.`}
+              <div
+                role="status"
+                className={loading ? "feed-status" : "visually-hidden"}
+              >
+                {loading
+                  ? "Gathering the headlines…"
+                  : !error &&
+                    `${articles.length} ${articles.length === 1 ? "headline" : "headlines"} shown.`}
               </div>
               <div aria-busy={loading || loadingMore}>
                 <div className="news-grid">
@@ -178,9 +196,7 @@ export function NewsPage() {
                 </div>
               )}
               {!loading && !error && articles.length > 0 && !nextCursor && (
-                <p className="end-note">
-                  End of results.
-                </p>
+                <p className="end-note">End of results.</p>
               )}
             </section>
             {lastCollectionAt && (
@@ -188,9 +204,12 @@ export function NewsPage() {
                 Latest successful collection ·{" "}
                 <time dateTime={lastCollectionAt}>
                   {new Date(lastCollectionAt).toLocaleString("en-GB", {
-                    dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia",
+                    dateStyle: "short",
+                    timeStyle: "short",
+                    timeZone: "Europe/Sofia",
                   })}
-                </time>{" "}· Sofia time
+                </time>{" "}
+                · Sofia time
               </p>
             )}
           </div>

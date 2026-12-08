@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { fetchArticles, type Article, type Filters } from './news.api';
+import { useEffect, useRef, useState } from "react";
+import { fetchArticles, type Article, type Filters } from "./news.api";
 
 export function useNewsFeed(filters: Filters, refreshKey: number) {
   const [articles, setArticles] = useState<Article[]>([]);
@@ -18,13 +18,22 @@ export function useNewsFeed(filters: Filters, refreshKey: number) {
     setLoading(true);
     setLoadingMore(false);
     setError(false);
-    void fetchArticles(filters, controller.signal).then((page) => {
-      if (controller.signal.aborted) return;
-      setArticles(page.items);
-      setNextCursor(page.nextCursor);
-    }).catch(() => { if (!controller.signal.aborted) setError(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => { controller.abort(); pageRequest.current?.abort(); };
+    void fetchArticles(filters, controller.signal)
+      .then((page) => {
+        if (controller.signal.aborted) return;
+        setArticles(page.items);
+        setNextCursor(page.nextCursor);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => {
+      controller.abort();
+      pageRequest.current?.abort();
+    };
   }, [filters, refreshKey]);
 
   async function loadMore() {
@@ -41,8 +50,11 @@ export function useNewsFeed(filters: Filters, refreshKey: number) {
         return [...previous, ...page.items.filter(({ id }) => !ids.has(id))];
       });
       setNextCursor(page.nextCursor);
-    } catch { if (!controller.signal.aborted) setError(true); }
-    finally { if (!controller.signal.aborted) setLoadingMore(false); }
+    } catch {
+      if (!controller.signal.aborted) setError(true);
+    } finally {
+      if (!controller.signal.aborted) setLoadingMore(false);
+    }
   }
 
   return { articles, nextCursor, loading, loadingMore, error, loadMore };

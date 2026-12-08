@@ -4,7 +4,7 @@ A Bulgarian news aggregator with RSS headlines, topic filters, search, and links
 
 ## Quick start
 
-From the project folder, use Node.js **22.22.2+ on Node 22, 24.15+ on Node 24, or 26+**, npm, and running Docker with Compose.
+Requires npm, Docker with Compose, and **Node.js 22.22.2+, on the supported release lines. Start Docker, then run these commands from the project folder.
 
 ```sh
 npm ci
@@ -15,4 +15,3 @@ Open [localhost:5173](http://localhost:5173). The command starts MongoDB, the AP
 
 Press **Ctrl+C** to stop the app. Run `npm run db:down` to stop MongoDB and keep its data.
 
-[Project guide (Russian)](PROJECT_GUIDE.md) · [Technical reference](docs/reference.md)
