@@ -9,6 +9,7 @@ export interface ArticleInput {
   url: string;
   publishedAt: Date;
   tags: string[];
+  rssExcerpt?: string;
   classification?: TagClassification;
   preview?: { origin?: 'rss'; imageUrl: string; author: string; excerpt: string } | null;
 }
@@ -21,6 +22,7 @@ const articleSchema = new Schema<ArticleInput & { firstSeenAt: Date }>({
   publishedAt: { type: Date, required: true },
   firstSeenAt: { type: Date, required: true },
   tags: [{ type: String }],
+  rssExcerpt: { type: String, maxlength: 500 },
   classification: { type: new Schema({
     version: { type: String, required: true, maxlength: 128 },
     inputHash: { type: String, required: true, maxlength: 64 },

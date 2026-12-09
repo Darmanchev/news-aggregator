@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { normalizeArticle } from '../src/modules/ingestion/article.normalizer.js';
+import { cachedClassification, classifyArticleTags } from '../src/modules/tagging/tagging.classification.js';
 import { assignTags } from '../src/modules/tagging/tagging.service.js';
 
 describe('Bulgarian headline tagging', () => {
@@ -86,4 +88,24 @@ describe('Bulgarian headline tagging', () => {
   ])('does not infer a topic from substrings or ambiguous words: %s', (headline) => {
     expect(assignTags(headline)).toEqual([]);
   });
+});
+
+it('reuses classification for a photo-less RSS article and preserves legacy cache entries', async () => {
+  const item = { title: 'Новини', link: 'https://example.com/news', contentSnippet: 'Текст от RSS' };
+  const article = normalizeArticle(item, 'mediapool', new Date())!;
+  expect(article.preview).toBeUndefined();
+  let calls = 0;
+  const classifier = { version: 'v1', classify: async (_title: string, excerpt: string) => {
+    calls++;
+    expect(excerpt).toBe(item.contentSnippet);
+    return ['medtop:13000000'];
+  } };
+  await classifyArticleTags(article, classifier);
+  const stored = article.classification!;
+  await classifyArticleTags(article, classifier, cachedClassification(article, stored, 'v1'));
+  expect(calls).toBe(1);
+  expect(cachedClassification({ ...article, rssExcerpt: '' }, stored, 'v1')).toBeUndefined();
+  delete article.rssExcerpt;
+  expect(cachedClassification(article, stored, 'v1')).toBe(stored);
+  expect(cachedClassification(article, stored, 'v2')).toBeUndefined();
 });

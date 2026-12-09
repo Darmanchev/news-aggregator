@@ -1,9 +1,10 @@
 import type { Item } from 'rss-parser';
 import type { Source } from '../sources/sources.config.js';
 import { saveArticle } from '../articles/articles.service.js';
-import { articleExcerpt, normalizeArticle } from './article.normalizer.js';
+import { normalizeArticle } from './article.normalizer.js';
 import type { TagClassifier } from '../tagging/tagging.client.js';
-import { classifyArticleTags } from '../tagging/tagging.classification.js';
+import { Article } from '../articles/articles.model.js';
+import { cachedClassification, classifyArticleTags } from '../tagging/tagging.classification.js';
 import { fetchFeed } from './rss.client.js';
 import { recordCollectionAttempt, recordCollectionFailure, recordCollectionSuccess } from '../sources/sources.service.js';
 
@@ -45,7 +46,11 @@ async function collectSource(source: Source, {
         const article = normalizeArticle(item, source.id, now);
         if (!article) { result.skipped++; continue; }
         if (classifier) {
-          try { await classifyArticleTags(article, articleExcerpt(item, source.id), classifier, signal, !tagging.available); }
+          try {
+            const stored = await Article.findOne({ sourceId: article.sourceId, externalId: article.externalId }).select('classification').lean();
+            const cached = cachedClassification(article, stored?.classification, classifier.version);
+            if (cached || tagging.available) await classifyArticleTags(article, classifier, cached, signal);
+          }
           catch {
             signal?.throwIfAborted();
             tagging.available = false;

@@ -24,7 +24,7 @@ describe('Bulgarian tags', () => {
 describe('article normalization', () => {
   it('keeps identifying URL parameters and assigns normalized metadata', () => {
     expect(normalizeArticle(item, source.id, now)).toEqual({
-      sourceId: 'fixture', externalId: 'story-1', title: 'Избори в София',
+      sourceId: 'fixture', externalId: 'story-1', title: 'Избори в София', rssExcerpt: '',
       url: 'https://example.com/story?id=7', publishedAt: new Date('2026-10-20T10:00:00Z'), tags: expect.arrayContaining(['sofia', 'politics', 'medtop:20000574', 'medtop:11000000']),
     });
   });

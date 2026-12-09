@@ -1,8 +1,7 @@
 import { Article } from '../articles/articles.model.js';
 import { sources } from '../sources/sources.config.js';
 import type { TagClassifier } from './tagging.client.js';
-import { classifyArticleTags, taggingInputHash } from './tagging.classification.js';
-import { expandTags, localTags } from './tagging.service.js';
+import { cachedClassification, classifyArticleTags } from './tagging.classification.js';
 
 export async function backfillTags(classifier: TagClassifier, limit: number, signal?: AbortSignal) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('Use a limit from 1 to 1000.');
@@ -14,18 +13,15 @@ export async function backfillTags(classifier: TagClassifier, limit: number, sig
       signal?.throwIfAborted();
       if (report.attempted >= limit) break;
       report.checked++;
-      const excerpt = article.preview?.excerpt ?? '';
-      const cached = article.classification?.version === classifier.version && article.classification.inputHash === taggingInputHash(article.title, excerpt);
-      if (cached) {
-        const expected = expandTags([...article.tags.filter((id) => localTags.some((tag) => tag.id === id)), ...article.classification!.tags]);
-        if (article.tags.length === expected.length && article.tags.every((id) => expected.includes(id))) continue;
-      } else report.attempted++;
+      const cached = cachedClassification(article, article.classification, classifier.version);
+      if (!cached) report.attempted++;
       const previous = article.classification ?? null;
       const previousTags = article.tags;
       try {
-        await classifyArticleTags(article, excerpt, classifier, signal);
+        await classifyArticleTags(article, classifier, cached, signal);
         signal?.throwIfAborted();
-        const result = await Article.updateOne({ _id: article._id, title: article.title, preview: article.preview ?? null, classification: previous, tags: previousTags }, {
+        if (cached && previousTags.length === article.tags.length && article.tags.every((id) => previousTags.includes(id))) continue;
+        const result = await Article.updateOne({ _id: article._id, title: article.title, rssExcerpt: article.rssExcerpt ?? null, preview: article.preview ?? null, classification: previous, tags: previousTags }, {
           $set: { tags: article.tags, classification: article.classification },
         }, { runValidators: true });
         report.updated += result.modifiedCount;

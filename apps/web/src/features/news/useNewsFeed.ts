@@ -1,5 +1,6 @@
+import type { Filters } from "./news.filters";
 import { useEffect, useRef, useState } from "react";
-import { fetchArticles, type Article, type Filters } from "./news.api";
+import { fetchArticles, type Article } from "./news.api";
 
 export function useNewsFeed(filters: Filters, refreshKey: number) {
   const [articles, setArticles] = useState<Article[]>([]);

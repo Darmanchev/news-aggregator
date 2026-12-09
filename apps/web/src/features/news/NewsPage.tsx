@@ -5,11 +5,9 @@ import { TopicPanel } from "./TopicPanel";
 import {
   fetchLastCollectionAt,
   fetchOptions,
-  filterParams,
-  readFilters,
-  type Filters,
   type Option,
 } from "./news.api";
+import { readFilters, writeFilters, type Filters } from "./news.filters";
 import { useNewsFeed } from "./useNewsFeed";
 
 export function NewsPage() {
@@ -57,15 +55,7 @@ export function NewsPage() {
   }, [newsRefreshKey]);
 
   function changeFilters(next: Filters) {
-    const url = new URL(window.location.href);
-    const params = filterParams(next);
-    for (const key of ["source", "tag", "q", "period", "sort"]) {
-      const value = params.get(key);
-      if (value) url.searchParams.set(key, value);
-      else url.searchParams.delete(key);
-    }
-    if (url.href !== window.location.href)
-      window.history.pushState(null, "", url);
+    writeFilters(next);
     setFilters(next);
   }
   const selectTag = (tag: string) =>

@@ -92,11 +92,11 @@ it('saves headlines when RSS supplies no preview', async () => {
   const save = vi.spyOn(Article, 'updateOne').mockResolvedValue(updated);
   vi.spyOn(SourceStatus, 'updateOne').mockResolvedValue(updated);
   const report = await collectSources([source], {
-    now, loadFeed: async () => ({ items: [{ ...item, enclosure: undefined }] }),
+    now, loadFeed: async () => ({ items: [{ ...item, enclosure: undefined, contentSnippet: 'Кратък текст.' }] }),
   });
   expect(report).toEqual({ processed: 1, skipped: 0, failed: [] });
   expect(save).toHaveBeenCalledWith({ sourceId: 'offnews', externalId: 'broken' },
-    expect.objectContaining({ $set: expect.objectContaining({ title: item.title, preview: null }) }), expect.anything());
+    expect.objectContaining({ $set: expect.objectContaining({ title: item.title, rssExcerpt: 'Кратък текст.', preview: null }) }), expect.anything());
 });
 
 it('reuses an unchanged classification after another article fails inference', async () => {

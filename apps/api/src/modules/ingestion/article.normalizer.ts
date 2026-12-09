@@ -24,7 +24,7 @@ function embeddedImageUrl(content: string = ''): string | undefined {
   return undefined;
 }
 
-export function normalizePreview(item: Item, sourceId: string): ArticleInput['preview'] {
+export function normalizePreview(item: Item, sourceId: string, excerpt = articleExcerpt(item, sourceId)): ArticleInput['preview'] {
   const source = sources.find(({ id }) => id === sourceId);
   if (!source?.imageHosts) return null;
   const enclosure = item.enclosure;
@@ -32,7 +32,6 @@ export function normalizePreview(item: Item, sourceId: string): ArticleInput['pr
     && isSourceImageUrl(enclosure.url, sourceId);
   const imageUrl = enclosurePhoto ? enclosure.url : decodeHTML(embeddedImageUrl(item.content) ?? '');
   const author = plainText(item.creator);
-  const excerpt = articleExcerpt(item, sourceId);
   if (!author || !excerpt) return null;
   if (author.length > 200 || typeof imageUrl !== 'string' || imageUrl.length > 2048) return null;
   try {
@@ -59,12 +58,13 @@ export function normalizeArticle(item: Item, sourceId: string, now: Date): Artic
   // Do not inherit the server's timezone for publisher dates without an offset.
   const unzoned = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(item.pubDate ?? '');
   const date = new Date(unzoned ? '' : item.isoDate ?? item.pubDate ?? '');
-  const preview = normalizePreview(item, sourceId);
+  const rssExcerpt = articleExcerpt(item, sourceId);
+  const preview = normalizePreview(item, sourceId, rssExcerpt);
 
   return {
-    sourceId, externalId, title, url: url.href,
+    sourceId, externalId, title, url: url.href, rssExcerpt,
     publishedAt: Number.isFinite(date.getTime()) && date <= now ? date : now,
-    tags: assignTags(`${title} ${articleExcerpt(item, sourceId)}`, Array.isArray(item.categories) ? item.categories.filter((value) => typeof value === 'string').slice(0, 50) : []),
+    tags: assignTags(`${title} ${rssExcerpt}`, Array.isArray(item.categories) ? item.categories.filter((value) => typeof value === 'string').slice(0, 50) : []),
     ...(preview ? { preview } : {}),
   };
 }

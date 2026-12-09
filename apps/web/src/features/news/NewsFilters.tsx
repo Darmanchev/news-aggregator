@@ -1,5 +1,6 @@
+import type { Filters } from "./news.filters";
 import { useEffect, useState } from "react";
-import type { Filters, Option } from "./news.api";
+import type { Option } from "./news.api";
 
 interface Props {
   filters: Filters;

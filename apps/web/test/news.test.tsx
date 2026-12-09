@@ -189,14 +189,15 @@ describe('news feed', () => {
 });
 
 it('restores a shared search and follows browser history', async () => {
-  window.history.replaceState(null, '', '/?q=София&period=week');
+  window.history.replaceState(null, '', '/?q=София&period=week&ref=shared#stories');
   mockApi(() => json({ items: [], nextCursor: null }));
   render(<NewsPage />);
   expect(screen.getByRole('searchbox', { name: 'Search headlines' })).toHaveValue('София');
   await screen.findByText('No stories match these filters.');
   expect(vi.mocked(fetch).mock.calls.some(([url]) => new URL(String(url), location.href).searchParams.get('q') === 'София')).toBe(true);
   await userEvent.click(screen.getByRole('button', { name: /Clear filters/ }));
-  expect(location.search).toBe('');
+  expect(location.search).toBe('?ref=shared');
+  expect(location.hash).toBe('#stories');
   await act(async () => { window.history.back(); await new Promise(resolve => window.addEventListener('popstate', resolve, { once: true })); });
   expect(screen.getByRole('searchbox', { name: 'Search headlines' })).toHaveValue('София');
   expect(screen.getByLabelText('Published')).toHaveValue('week');

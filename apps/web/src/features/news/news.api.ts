@@ -1,3 +1,5 @@
+import { filterParams, type Filters } from "./news.filters";
+
 export interface Option {
   id: string;
   name: string;
@@ -18,46 +20,10 @@ export interface ArticlePage {
   items: Article[];
   nextCursor: string | null;
 }
-export interface Filters {
-  source: string;
-  tag: string;
-  q: string;
-  period?: "day" | "week" | "month" | "year";
-  sort?: "newest" | "oldest" | "popular";
-}
-
 async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal });
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return response.json() as Promise<T>;
-}
-
-export function readFilters(): Filters {
-  const params = new URLSearchParams(window.location.search);
-  const period = params.get("period");
-  const sort = params.get("sort");
-  return {
-    source: params.get("source") ?? "",
-    tag: params.get("tag") ?? "",
-    q: (params.get("q") ?? "").slice(0, 100),
-    period:
-      period === "day" || period === "week" || period === "month"
-        ? period
-        : undefined,
-    sort: sort === "oldest" || sort === "popular" ? sort : undefined,
-  };
-}
-
-export function filterParams(filters: Filters) {
-  const query = new URLSearchParams();
-  if (filters.source) query.set("source", filters.source);
-  if (filters.tag) query.set("tag", filters.tag);
-  if (filters.q) query.set("q", filters.q);
-  if (filters.period && filters.period !== "year")
-    query.set("period", filters.period);
-  if (filters.sort && filters.sort !== "newest")
-    query.set("sort", filters.sort);
-  return query;
 }
 
 export function fetchArticles(
